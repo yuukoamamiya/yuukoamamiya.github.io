@@ -40,9 +40,10 @@
   {{- end -}}
 {{- end -}}
 
-{{- /* ---- 配图：og:image 走图床 ?raw=1 直出原图 ---- */ -}}
-{{- $img := .Params.image -}}
-{{- if not $img }}{{ with .Params.images }}{{ $img = index . 0 }}{{ end }}{{ end -}}
+{{- /* ---- 配图：og:image 走图床 ?raw=1 直出原图；schema 只认文章自己的图 ---- */ -}}
+{{- $pageImg := .Params.image -}}
+{{- if not $pageImg }}{{ with .Params.images }}{{ $pageImg = index . 0 }}{{ end }}{{ end -}}
+{{- $img := $pageImg -}}
 {{- if not $img }}{{ with .Site.Params.images }}{{ $img = index . 0 }}{{ end }}{{ end -}}
 {{- $author := .Site.Params.author -}}
 {{- $ogImg := $img -}}
@@ -118,7 +119,7 @@
       {{- with .GetTerms "categories" }}{{ $node = merge $node (dict "articleSection" (index . 0).LinkTitle) }}{{ end -}}
     {{- end -}}
     {{- with .Params.tags }}{{ $node = merge $node (dict "keywords" .) }}{{ end -}}
-    {{- with $img }}{{ $node = merge $node (dict "image" .) }}{{ end -}}
+    {{- with $pageImg }}{{ $node = merge $node (dict "image" .) }}{{ end -}}
     {{- $graph = $graph | append $node -}}
     {{- with .GetTerms "categories" -}}
       {{- $cat := index . 0 -}}
