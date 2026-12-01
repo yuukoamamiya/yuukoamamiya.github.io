@@ -17,6 +17,9 @@
   {{- end -}}
 {{- end -}}
 
+{{- /* 单篇分类/标签页是薄页面：noindex 但保留 follow，不浪费抓取预算 */ -}}
+{{- $thinTerm := and (eq .Kind "term") (le (len .Pages) 1) -}}
+
 {{- /* ---- 标题与描述 ---- */ -}}
 {{- $title := or .Title .Site.Title -}}
 {{- $desc := "" -}}
@@ -52,7 +55,7 @@
 {{- end -}}
 
 <!-- Primary Meta Tags -->
-{{ if .Params.noindex }}<meta name="robots" content="noindex" />{{ else }}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />{{ end }}
+{{ if $thinTerm }}<meta name="robots" content="noindex, follow" />{{ else if .Params.noindex }}<meta name="robots" content="noindex" />{{ else }}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />{{ end }}
 <meta name="title" content="{{ $title }}" />
 <meta name="description" content="{{ $desc }}" />
 {{ if .IsPage }}{{ with .Params.tags }}<meta name="keywords" content="{{ delimit . "," }}" />{{ end }}{{ end }}

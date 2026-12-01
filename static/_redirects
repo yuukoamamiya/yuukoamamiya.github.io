@@ -1,0 +1,79 @@
+# Cloudflare Pages 重定向规则
+# 来源：Search Console「网页索引编制 → 未找到 (404)」里 Google 已抓到的 404（2026-11 快照）
+#
+# 注意两点：
+# 1. Pages 的 _redirects 对**已存在的静态资源同样生效**，所以这里只写精确路径，不用通配，
+#    避免以后某个分类真的超过 30 篇、/page/2/ 之类重新出现时被规则吃掉。
+# 2. 已删除的文章（/p/liberal-infernos/ 等）故意不重定向：内容没了就让它 404，
+#    301 到无关页面反而会被判成 soft 404。
+
+# --- 旧的首页分页（现在 30 篇/页，只剩 /page/2/~/page/5/）---
+/page/6/ /archives/ 301
+/page/7/ /archives/ 301
+/page/8/ /archives/ 301
+/page/12/ /archives/ 301
+/page/14/ /archives/ 301
+/page/16/ /archives/ 301
+/page/17/ /archives/ 301
+/page/20/ /archives/ 301
+/page/22/ /archives/ 301
+/page/24/ /archives/ 301
+/page/25/ /archives/ 301
+/page/27/ /archives/ 301
+/page/28/ /archives/ 301
+/page/29/ /archives/ 301
+
+# --- 旧的分类分页（当前没有任何分类达到 30 篇）---
+/categories/galgame/page/3/ /categories/galgame/ 301
+/categories/galgame/page/4/ /categories/galgame/ 301
+/categories/动画/page/2/ /categories/动画/ 301
+/categories/技术/page/2/ /categories/技术/ 301
+/categories/技术/page/3/ /categories/技术/ 301
+/categories/技术/page/5/ /categories/技术/ 301
+/categories/电影/page/2/ /categories/电影/ 301
+/categories/键政/page/3/ /categories/键政/ 301
+/categories/读书/page/2/ /categories/读书/ 301
+/categories/读书/page/4/ /categories/读书/ 301
+/categories/游戏/page/4/ /categories/游戏/ 301
+/categories/轻小说/page/2/ /categories/轻小说/ 301
+/categories/哲学/page/2/ /categories/哲学/ 301
+
+# --- 旧的标签分页 ---
+/tags/齐泽克/page/2/ /tags/齐泽克/ 301
+/tags/马克思主义/page/2/ /tags/马克思主义/ 301
+
+# --- 分类改名 / 合并 ---
+/categories/建政/ /categories/键政/ 301
+/categories/建政/page/2/ /categories/键政/ 301
+/categories/手游/ /categories/游戏/ 301
+/categories/二次元/ /categories/ 301
+/categories/社会学/ /categories/ 301
+/categories/社会科学/ /categories/ 301
+/categories/高雅创作/ /categories/ 301
+/categories/高雅创作/page/2/ /categories/ 301
+/categories/高雅创作/page/3/ /categories/ 301
+/categories/高雅创作/page/4/ /categories/ 301
+
+# --- 标签降级为分类 ---
+/tags/哲学/ /categories/哲学/ 301
+/tags/哲学/page/2/ /categories/哲学/ 301
+/tags/技术/ /categories/技术/ 301
+
+# --- 已废弃的标签（含其 feed）---
+/tags/戏剧/ /tags/ 301
+/tags/戏剧/index.xml /tags/index.xml 301
+/tags/德国文学/ /tags/ 301
+/tags/德国文学/index.xml /tags/index.xml 301
+/tags/国关/ /tags/ 301
+/tags/国关/index.xml /tags/index.xml 301
+/tags/意大利文学/ /tags/ 301
+/tags/意大利文学/index.xml /tags/index.xml 301
+/tags/人类学/ /tags/ 301
+/tags/人类学/index.xml /tags/index.xml 301
+/tags/希腊戏剧/ /tags/ 301
+/tags/碧蓝航线/ /tags/ 301
+
+# --- 旧站点结构 ---
+/blog / 301
+/game/ /categories/游戏/ 301
+/subject/ /categories/ 301

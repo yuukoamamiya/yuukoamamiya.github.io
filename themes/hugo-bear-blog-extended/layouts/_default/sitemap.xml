@@ -1,7 +1,8 @@
 {{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   {{- range .Data.Pages }}
-  {{- if not .Params.excludeFromSitemap }}
+  {{- $thin := and (eq .Kind "term") (le (len .Pages) 1) }}
+  {{- if and (not .Params.excludeFromSitemap) (not $thin) }}
   <url>
     <loc>{{ .Permalink }}</loc>
     {{- if not .Lastmod.IsZero }}
