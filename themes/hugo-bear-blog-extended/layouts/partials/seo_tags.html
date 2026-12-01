@@ -1,57 +1,143 @@
-{{ if .Params.noindex }}<meta name="robots" content="noindex" />{{ end }}
-{{ $title := or .Title .Site.Title }}
-{{ $desc := or .Description (cond .IsPage (truncate 200 (plainify .Summary)) .Site.Params.description) }}
-{{ $img := .Params.image }}
-{{ if not $img }}{{ with .Params.images }}{{ $img = index . 0 }}{{ end }}{{ end }}
-{{ if not $img }}{{ with .Site.Params.images }}{{ $img = index . 0 }}{{ end }}{{ end }}
-{{ $author := .Site.Params.author }}
-{{ $ogImg := $img }}
-{{ if and $img (strings.HasPrefix $img "https://img.amamiyayuuko.com/") (not (strings.Contains $img "raw=1")) }}
-  {{ $ogImg = cond (strings.Contains $img "?") (printf "%s&raw=1" $img) (printf "%s?raw=1" $img) }}
-{{ end }}
+{{- /* ---- 站点与作者实体（JSON-LD 图的前置变量） ---- */ -}}
+{{- $home := printf "%s/" (strings.TrimSuffix "/" .Site.BaseURL) -}}
+{{- $lang := .Site.Language.Locale | default "zh-CN" -}}
+{{- $siteName := .Site.Title -}}
+{{- $siteDesc := .Site.Params.description -}}
+{{- $avatar := "" -}}
+{{- with .Site.Params.images }}{{ $avatar = index . 0 }}{{ end -}}
+
+{{- $authorURL := .Site.Params.authorUrl | default "/about/" -}}
+{{- if not (strings.HasPrefix $authorURL "http") }}{{ $authorURL = $authorURL | absURL }}{{ end -}}
+{{- $sameAs := .Site.Params.sameAs -}}
+{{- if not $sameAs -}}
+  {{- range .Site.Menus.social -}}
+    {{- if not (strings.HasSuffix .URL ".xml") -}}
+      {{- $sameAs = $sameAs | append .URL -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* ---- 标题与描述 ---- */ -}}
+{{- $title := or .Title .Site.Title -}}
+{{- $desc := "" -}}
+{{- with .Description -}}
+  {{- $desc = . | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- end -}}
+{{- if not $desc -}}
+  {{- if .IsPage -}}
+    {{- $summary := .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+    {{- $acc := "" -}}
+    {{- range split $summary "。" -}}
+      {{- $s := strings.TrimSpace . -}}
+      {{- if and $s (lt (strings.RuneCount (printf "%s%s" $acc $s)) 120) -}}
+        {{- $acc = printf "%s%s。" $acc $s -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $acc = strings.TrimSpace $acc -}}
+    {{- $desc = cond (gt (strings.RuneCount $acc) 20) $acc ($summary | truncate 120) -}}
+  {{- else -}}
+    {{- $desc = $siteDesc -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* ---- 配图：og:image 走图床 ?raw=1 直出原图 ---- */ -}}
+{{- $img := .Params.image -}}
+{{- if not $img }}{{ with .Params.images }}{{ $img = index . 0 }}{{ end }}{{ end -}}
+{{- if not $img }}{{ with .Site.Params.images }}{{ $img = index . 0 }}{{ end }}{{ end -}}
+{{- $author := .Site.Params.author -}}
+{{- $ogImg := $img -}}
+{{- if and $img (strings.HasPrefix $img "https://img.amamiyayuuko.com/") (not (strings.Contains $img "raw=1")) -}}
+  {{- $ogImg = cond (strings.Contains $img "?") (printf "%s&raw=1" $img) (printf "%s?raw=1" $img) -}}
+{{- end -}}
 
 <!-- Primary Meta Tags -->
+{{ if .Params.noindex }}<meta name="robots" content="noindex" />{{ else }}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />{{ end }}
 <meta name="title" content="{{ $title }}" />
 <meta name="description" content="{{ $desc }}" />
 {{ if .IsPage }}{{ with .Params.tags }}<meta name="keywords" content="{{ delimit . "," }}" />{{ end }}{{ end }}
+{{ with $author }}<meta name="author" content="{{ . }}" />{{ end }}
 
 <!-- Open Graph -->
-<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}" />
+<meta property="og:type" content="{{ if eq .Type "post" }}article{{ else }}website{{ end }}" />
 <meta property="og:title" content="{{ $title }}" />
 <meta property="og:description" content="{{ $desc }}" />
 <meta property="og:url" content="{{ .Permalink }}" />
-<meta property="og:site_name" content="{{ .Site.Title }}" />
+<meta property="og:site_name" content="{{ $siteName }}" />
 <meta property="og:locale" content="zh_CN" />
-{{ with $ogImg }}<meta property="og:image" content="{{ . }}" />{{ end }}
-{{ if .IsPage }}{{ with .Params.tags }}<meta property="article:tag" content="{{ delimit . ", " }}" />{{ end }}{{ end }}
+{{ with $ogImg }}<meta property="og:image" content="{{ . }}" />
+<meta property="og:image:alt" content="{{ $title }}" />{{ end }}
+{{ if eq .Type "post" }}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}" />
+{{ if .Lastmod.After .Date }}<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}" />{{ end }}
+{{ with .GetTerms "categories" }}{{ with index . 0 }}<meta property="article:section" content="{{ .LinkTitle }}" />{{ end }}{{ end }}
+{{ range .Params.tags }}<meta property="article:tag" content="{{ . }}" />
+{{ end }}
+{{ with $author }}<meta property="article:author" content="{{ . }}" />{{ end }}
+{{ end }}
 
 <!-- Twitter -->
 <meta name="twitter:card" content="{{ if $img }}summary_large_image{{ else }}summary{{ end }}" />
 <meta name="twitter:title" content="{{ $title }}" />
 <meta name="twitter:description" content="{{ $desc }}" />
-{{ with $ogImg }}<meta name="twitter:image" content="{{ . }}" />{{ end }}
+{{ with $ogImg }}<meta name="twitter:image" content="{{ . }}" />
+<meta name="twitter:image:alt" content="{{ $title }}" />{{ end }}
 
-{{ if .IsPage }}
-<!-- JSON-LD: BlogPosting for posts, WebPage for standalone pages -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": {{ if eq .Type "post" }}"BlogPosting"{{ else }}"WebPage"{{ end }},
-  "headline": {{ $title | jsonify | safeJS }},
-  "description": {{ $desc | jsonify | safeJS }},
-  "url": {{ .Permalink | jsonify | safeJS }}
-  {{ if eq .Type "post" }},
-  "datePublished": {{ .Date.Format "2006-01-02T15:04:05Z07:00" | jsonify | safeJS }},
-  "dateModified": {{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" | jsonify | safeJS }}{{ end }}
-  {{ with $ogImg }},
-  "image": {{ . | jsonify | safeJS }}
-  {{ end }}{{ with .Params.tags }},
-  "keywords": {{ . | jsonify | safeJS }}
-  {{ end }}{{ with $author }},
-  "author": { "@type": "Person", "name": {{ . | jsonify | safeJS }} }
-  {{ end }}{{ if $author }},
-  "publisher": { "@type": "Organization", "name": {{ .Site.Title | jsonify | safeJS }} }
-  {{ end }}
-}
-</script>
+{{ if ne .Kind "404" }}
+{{- /* ---- JSON-LD：@graph 把站点、作者、组织、页面/文章串成一个实体图 ---- */ -}}
+{{- $person := dict "@type" "Person" "@id" (printf "%s#person" $home) "name" $author "url" $authorURL -}}
+{{- with $avatar }}{{ $person = merge $person (dict "image" .) }}{{ end -}}
+{{- with $sameAs }}{{ $person = merge $person (dict "sameAs" .) }}{{ end -}}
+{{- $org := dict "@type" "Organization" "@id" (printf "%s#organization" $home) "name" $siteName "url" $home -}}
+{{- with $avatar }}{{ $org = merge $org (dict "logo" (dict "@type" "ImageObject" "url" .)) }}{{ end -}}
+{{- $website := dict "@type" "WebSite" "@id" (printf "%s#website" $home) "url" $home "name" $siteName "description" $siteDesc "inLanguage" $lang "publisher" (dict "@id" (printf "%s#person" $home)) -}}
+{{- $graph := slice $website $person $org -}}
+
+{{- if not .IsHome -}}
+  {{- $crumbs := slice (dict "@type" "ListItem" "position" 1 "name" "首页" "item" $home) -}}
+  {{- if .IsPage -}}
+    {{- $pageType := cond (eq .Type "post") "BlogPosting" "WebPage" -}}
+    {{- $node := dict
+        "@type" $pageType
+        "@id" (printf "%s#webpage" .Permalink)
+        "url" .Permalink
+        "name" $title
+        "description" $desc
+        "inLanguage" $lang
+        "isPartOf" (dict "@id" (printf "%s#website" $home))
+        "author" (dict "@id" (printf "%s#person" $home))
+        "publisher" (dict "@id" (printf "%s#organization" $home))
+        "mainEntityOfPage" (dict "@id" (printf "%s#webpage" .Permalink))
+    -}}
+    {{- if eq .Type "post" -}}
+      {{- $node = merge $node (dict
+          "headline" .Title
+          "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00")
+          "wordCount" .WordCount
+      ) -}}
+      {{- if .Lastmod.After .Date }}{{ $node = merge $node (dict "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) }}{{ end -}}
+      {{- with .GetTerms "categories" }}{{ $node = merge $node (dict "articleSection" (index . 0).LinkTitle) }}{{ end -}}
+    {{- end -}}
+    {{- with .Params.tags }}{{ $node = merge $node (dict "keywords" .) }}{{ end -}}
+    {{- with $img }}{{ $node = merge $node (dict "image" .) }}{{ end -}}
+    {{- $graph = $graph | append $node -}}
+    {{- with .GetTerms "categories" -}}
+      {{- $cat := index . 0 -}}
+      {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 2 "name" $cat.LinkTitle "item" $cat.Permalink) -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $graph = $graph | append (dict
+        "@type" "CollectionPage"
+        "@id" (printf "%s#webpage" .Permalink)
+        "url" .Permalink
+        "name" $title
+        "description" $desc
+        "inLanguage" $lang
+        "isPartOf" (dict "@id" (printf "%s#website" $home))
+    ) -}}
+  {{- end -}}
+  {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" (add 1 (len $crumbs)) "name" $title "item" .Permalink) -}}
+  {{- $graph = $graph | append (dict "@type" "BreadcrumbList" "@id" (printf "%s#breadcrumb" .Permalink) "itemListElement" $crumbs) -}}
+{{- end -}}
+
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@graph" $graph | jsonify | safeJS }}</script>
 {{ end }}

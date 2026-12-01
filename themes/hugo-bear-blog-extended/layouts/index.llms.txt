@@ -1,0 +1,35 @@
+{{- $posts := where site.RegularPages "Type" "post" -}}
+{{- $about := site.GetPage "/page/about" -}}
+{{- $archives := site.GetPage "/page/archives" -}}
+{{- $search := site.GetPage "/page/search" -}}
+# {{ site.Title }}
+
+> {{ site.Params.description }}Yuko's Blog 是{{ site.Params.author }}独立写作的中文个人博客，共 {{ len $posts }} 篇文章，内容集中在读书、电影、Galgame 与动画的评论，以及哲学、政治与网络文化评论。
+
+## 关于本站
+
+{{ with $about }}- [关于作者]({{ .Permalink }}): {{ .Description }}
+{{ end }}{{ with $archives }}- [文章归档]({{ .Permalink }}): 全部 {{ len $posts }} 篇文章按年份排列
+{{ end }}{{ with $search }}- [站内搜索]({{ .Permalink }}): 客户端全文检索
+{{ end }}
+## 分类
+
+{{ range site.Taxonomies.categories.Alphabetical -}}
+- [{{ .Page.LinkTitle }}]({{ .Page.Permalink }}): {{ .Count }} 篇
+{{ end }}
+## 最近更新
+
+{{ range first 15 $posts.ByDate.Reverse -}}
+{{- $d := .Description | default (.Summary | plainify | replaceRE `\s+` " " | strings.TrimSpace | truncate 120) -}}
+- [{{ .Title }}]({{ .Permalink }})（{{ .Date.Format "2006-01-02" }}）{{ with $d }}: {{ . }}{{ end }}
+{{ end }}
+## 机器可读入口
+
+- [RSS 全文]({{ "index.xml" | absURL }}): 每篇文章的完整正文
+- [全站全文 JSON]({{ "search/index.json" | absURL }}): 标题、URL、日期、摘要、标签、分类与全文
+- [站点地图]({{ "sitemap.xml" | absURL }})
+- [robots.txt]({{ "robots.txt" | absURL }})
+
+## 引用说明
+
+本站原文可直接被检索与引用，请保留文章链接与作者署名。
