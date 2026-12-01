@@ -21,7 +21,8 @@
   {{- partial "seo_tags.html" . -}}
   <meta name="referrer" content="no-referrer-when-downgrade" />
 
-  {{ with .OutputFormats.Get "rss" -}}
+  {{- /* RSS：文章页等没有独立 feed 的页面指向站点全文 RSS */ -}}
+  {{ with or (.OutputFormats.Get "rss") (site.Home.OutputFormats.Get "rss") -}}
   {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .Permalink $.Site.Title | safeHTML }}
   {{ end -}}
   <link rel="alternate" type="text/plain" href="{{ "llms.txt" | absURL }}" title="llms.txt" />
